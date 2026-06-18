@@ -208,6 +208,9 @@ const app = {
       case 'projects':
         html = renderProjects(this.projects);
         break;
+      case 'project-form':
+        html = renderProjectForm(this.currentProject);
+        break;
       case 'project-detail':
         html = renderProjectDetail(this.currentProject, this.dailyLogs);
         break;
@@ -249,9 +252,9 @@ function attachEventListeners() {
     newProjectBtn.addEventListener('click', () => app.goto('project-form'));
   }
 
-  const createProjectBtn = document.getElementById('create-project-btn');
-  if (createProjectBtn) {
-    createProjectBtn.addEventListener('click', handleCreateProject);
+  const saveProjectBtn = document.getElementById('save-project-btn');
+  if (saveProjectBtn) {
+    saveProjectBtn.addEventListener('click', handleSaveProject);
   }
 
   const projectCards = document.querySelectorAll('[data-action="open-project"]');

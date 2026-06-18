@@ -79,6 +79,85 @@ function renderProjectsList(projects) {
 }
 
 /**
+ * Render project creation form
+ */
+function renderProjectForm(project = null) {
+  const isEditing = !!project;
+
+  return `
+    <div class="header">
+      <div class="header-content">
+        <div class="header-brand">
+          <span>🔑</span>
+          <span>Keystone</span>
+        </div>
+        <div class="header-nav">
+          <button id="home-btn" class="btn ghost">Projects</button>
+          <button id="logout-btn" class="btn ghost">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="mb-4">
+        <button id="back-btn" class="btn ghost">← Back</button>
+      </div>
+
+      <div class="page-header">
+        <h1 class="page-title">${isEditing ? 'Edit Project' : 'New Project'}</h1>
+        <p class="page-subtitle">Create a new project to start tracking work</p>
+      </div>
+
+      <div class="card" style="max-width: 600px;">
+        <form id="project-form">
+          <div class="form-group">
+            <label class="form-label">Project Name *</label>
+            <input id="project-name" type="text" value="${isEditing ? escapeHtml(project.name) : ''}" placeholder="e.g., Oaklands Green - Stage 2" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select id="project-status">
+              <option value="draft" ${!isEditing || project.status === 'draft' ? 'selected' : ''}>Draft</option>
+              <option value="in_progress" ${isEditing && project.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+              <option value="stood_down" ${isEditing && project.status === 'stood_down' ? 'selected' : ''}>Stood Down</option>
+              <option value="completed" ${isEditing && project.status === 'completed' ? 'selected' : ''}>Completed</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Contractor Name</label>
+            <input id="project-biz" type="text" value="${isEditing && project.biz ? escapeHtml(project.biz) : ''}" placeholder="Your business name">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Client Name</label>
+            <input id="project-client" type="text" value="${isEditing && project.client_name ? escapeHtml(project.client_name) : ''}" placeholder="Client or company name">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <input id="project-location" type="text" value="${isEditing && project.location ? escapeHtml(project.location) : ''}" placeholder="Project location">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Scope of Work</label>
+            <textarea id="project-scope" placeholder="What will be done on this project?">${isEditing && project.project_details?.[0]?.scope_of_work ? escapeHtml(project.project_details[0].scope_of_work) : ''}</textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="back-btn" class="btn ghost">Cancel</button>
+            <button type="button" id="save-project-btn" class="btn primary">
+              ${isEditing ? 'Save Changes' : 'Create Project'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+/**
  * Render project detail view
  */
 function renderProjectDetail(project, dailyLogs) {
@@ -352,11 +431,66 @@ function escapeHtml(text) {
 }
 
 /**
+ * Handle save project
+ */
+async function handleSaveProject(e) {
+  e.preventDefault();
+
+  const name = document.getElementById('project-name')?.value.trim();
+  const status = document.getElementById('project-status')?.value;
+  const biz = document.getElementById('project-biz')?.value.trim();
+  const client_name = document.getElementById('project-client')?.value.trim();
+  const location = document.getElementById('project-location')?.value.trim();
+  const scope = document.getElementById('project-scope')?.value.trim();
+
+  if (!name) {
+    app.showToast('Project name is required', 'error');
+    return;
+  }
+
+  try {
+    const projectData = {
+      name,
+      status,
+      biz,
+      client_name,
+      location,
+      details: {
+        scope_of_work: scope,
+        contract_terms: {}
+      }
+    };
+
+    if (app.projectId) {
+      await app.updateProject(app.projectId, projectData);
+    } else {
+      await app.createProject(projectData);
+    }
+
+    app.goto('projects');
+  } catch (error) {
+    console.error('Error saving project:', error);
+    app.showToast('Failed to save project', 'error');
+  }
+}
+
+/**
+ * Handle new project
+ */
+function handleNewProject(e) {
+  e.preventDefault();
+  app.goto('project-form');
+}
+
+/**
  * Export functions
  */
 window.renderProjects = renderProjects;
+window.renderProjectForm = renderProjectForm;
 window.renderProjectDetail = renderProjectDetail;
 window.renderCalendar = renderCalendar;
+window.handleNewProject = handleNewProject;
+window.handleSaveProject = handleSaveProject;
 window.handleNewDailyLog = handleNewDailyLog;
 window.handleCreateDailyLog = handleCreateDailyLog;
 window.handleSelectDate = handleSelectDate;
